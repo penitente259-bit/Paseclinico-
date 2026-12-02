@@ -1,0 +1,23 @@
+PASECLÍNICO - INSTALAR COMO APP EN EL TELÉFONO
+
+Contenido: index.html, manifest.json, sw.js, jspdf.umd.min.js y la carpeta icons.
+Todo debe quedar junto, en la misma carpeta, en un sitio con HTTPS.
+
+OPCIÓN A - NETLIFY (la más fácil, 2 minutos)
+1. Descomprime este ZIP en tu computadora.
+2. Entra a app.netlify.com/drop (crea una cuenta gratis si te la pide).
+3. Arrastra la CARPETA descomprimida a la página.
+4. Netlify te da un enlace https://algo.netlify.app. Ábrelo en el teléfono.
+
+OPCIÓN B - GITHUB PAGES
+1. Crea un repositorio público en github.com.
+2. Sube todos los archivos (Add file > Upload files).
+3. Settings > Pages > Branch: main / root > Save.
+4. Tu enlace será https://TU-USUARIO.github.io/NOMBRE-REPO/
+
+INSTALAR
+- Android (Chrome): menú ⋮ > "Instalar aplicación".
+- iPhone (Safari): botón Compartir > "Añadir a pantalla de inicio".
+Después de abrirla una vez con internet, funciona sin conexión.
+
+PRIVACIDAD: los datos se guardan solo en el teléfono (almacenamiento del navegador). Si desinstalas la app o borras los datos del navegador, se pierden. Evita nombres completos de pacientes.

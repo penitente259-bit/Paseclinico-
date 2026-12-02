@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PaseClínico</title>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#111111"><link rel="apple-touch-icon" href="icons/icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="PaseClínico">
+<script src="jspdf.umd.min.js"></script>
+<style>
+:root{--bg:#fff;--fg:#111;--mut:#666;--card:#f4f4f4;--bd:#ddd;--red:#c8102e;--hd:#111;--hdf:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d0d0d;--fg:#f2f2f2;--mut:#999;--card:#1a1a1a;--bd:#333;--red:#e8334a;--hd:#000}}
+:root[data-theme="dark"]{--bg:#0d0d0d;--fg:#f2f2f2;--mut:#999;--card:#1a1a1a;--bd:#333;--red:#e8334a;--hd:#000}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:var(--hd);color:var(--hdf);padding:12px 16px;border-bottom:4px solid var(--red);display:flex;align-items:center;gap:10px;position:sticky;top:env(safe-area-inset-top,0px);z-index:5}
+header h1{font-size:18px;margin:0;flex:1}header h1 b{color:var(--red)}
+main{max-width:760px;margin:0 auto;padding:14px}
+button{font:inherit;border:0;border-radius:8px;padding:9px 14px;cursor:pointer;background:var(--card);color:var(--fg);border:1px solid var(--bd)}
+button.p{background:var(--red);color:#fff;border-color:var(--red);font-weight:600}
+button.k{background:#111;color:#fff;border-color:#111}
+h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--red);margin:20px 0 8px;display:flex;justify-content:space-between;align-items:center}
+.row{display:flex;gap:8px;align-items:center;padding:12px;background:var(--card);border:1px solid var(--bd);border-left:5px solid var(--red);border-radius:8px;margin-bottom:8px;cursor:pointer}
+.row .n{font-weight:600}.row .s{color:var(--mut);font-size:13px}.row div{flex:1}
+.empty{color:var(--mut);padding:8px 2px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none}
+.tabs button{white-space:nowrap;flex:none}.tabs button.on{background:var(--red);color:#fff;border-color:var(--red)}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:10px}.g .w{grid-column:1/-1}
+label{font-size:12px;color:var(--mut);display:block;margin-bottom:3px}
+input,textarea,select{width:100%;font:inherit;padding:9px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--fg)}
+textarea{min-height:76px;resize:vertical}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.sec{font-weight:700;margin:6px 0 0;color:var(--red);font-size:13px;grid-column:1/-1;border-top:1px solid var(--bd);padding-top:8px}
+.badge{font-size:11px;background:var(--red);color:#fff;border-radius:99px;padding:2px 8px;margin-left:6px}
+</style></head><body>
+<header><h1>Pase<b>Clínico</b></h1><span id="hb"></span></header>
+<main id="app"></main>
+<script>
+const I=(k,l,w)=>[k,l,'i',w],T=(k,l)=>[k,l,'t',1],H=l=>[0,l,'h'];
+const SEC=[
+{t:'1. Apertura',f:[I('nombre','Nombre',1),I('sala','Sala'),I('cama','Cama'),['sexo','Sexo','s',0,['Masculino','Femenino']],I('edad','Edad'),T('app','Antecedentes patológicos personales relevantes'),T('motivo','Motivo de ingreso / diagnóstico principal'),I('dh','Días de hospitalización'),I('dpo','Días de postoperatorio'),['frase','Frase de apertura','f']]},
+{t:'2. Ingreso',f:[I('fing','Cuándo ingresó'),['via','Vía','s',0,['Urgencias','Consulta externa']],T('sint','Síntomas principales (cronológico)'),H('Signos vitales de ingreso'),I('ta','TA'),I('fc','FC'),I('fr','FR'),I('te','T °C'),I('sat','SatO2'),T('ex','Hallazgos positivos del examen físico'),T('comp','Exámenes complementarios positivos / relevantes'),T('dxi','Diagnóstico de ingreso'),T('cond','Conducta inicial')]},
+{t:'3. Complementaria',f:[T('af','Antecedentes familiares'),T('as','Antecedentes sociales y laborales'),T('med','Medicación habitual'),T('ale','Alergias'),T('rs','Revisión por sistemas (solo lo relevante)')]},
+{t:'4. Cirugía',f:[T('proc','Procedimiento propuesto y realizado'),T('hall','Hallazgos operatorios'),I('tpq','Tiempo posquirúrgico'),T('cplx','Complicaciones, estudios y tratamiento')]},
+{t:'5. SOAP 24 h',f:[H('S · Subjetivo'),T('s1','Síntomas, dolor, sueño, apetito, tolerancia oral, tránsito'),H('O · Objetivo'),T('o1','Signos vitales actuales y tendencias'),I('bal','Balance hídrico'),I('diu','Diuresis'),T('o2','Examen físico dirigido'),T('o3','Laboratorios / imágenes nuevos vs. previos'),T('o4','Drenajes, sondas, vías y oxígeno'),H('A · Valoración'),T('a1','Lista de problemas priorizada y estado (mejora / estable / empeora)')]},
+{t:'6. Plan',f:[T('trat','P · Tratamiento actual (fármaco, dosis, vía) por problema'),T('atb','Antibióticos: esquema y día de tratamiento'),T('pend','Exámenes o procedimientos pendientes'),T('ic','Interconsultas'),T('dieta','Dieta, movilización, profilaxis (TEV, úlceras), retiro de dispositivos'),T('alta','Criterios y fecha estimada de alta'),T('soc','Pendientes sociales / cuidados (familia, rehabilitación, seguimiento)')]},
+{t:'7. Cierre',f:[T('preg','Pregunta concreta al equipo'),['det','¿Deterioro?','s',0,['No','Sí: escalar con SBAR']],H('SBAR'),T('sb1','S · Situación'),T('sb2','B · Antecedentes'),T('sb3','E · Evaluación'),T('sb4','R · Recomendación')]}];
+let D=[],cur=null,tab=0;
+try{D=JSON.parse(localStorage.getItem('pc')||'[]')}catch(e){}
+const save=()=>{try{localStorage.setItem('pc',JSON.stringify(D))}catch(e){}};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=s=>document.querySelector(s);
+const frase=d=>{const m=d.sexo==='Femenino';let s='Paciente '+(m?'femenina':'masculino')+(d.edad?' de '+d.edad+' años':'');if(d.app)s+=', con '+d.app;if(d.dh)s+=', en su día '+d.dh+' de hospitalización';if(d.motivo)s+=' por '+d.motivo;if(d.dpo)s+=' ('+d.dpo+' días de postoperatorio)';return s+'.'};
+function inbox(){
+ $('#hb').innerHTML='';
+ const L=t=>D.filter(p=>p.type===t).map(p=>`<div class="row" data-o="${p.id}"><div><div class="n">${esc(p.d.nombre||'Sin nombre')}</div><div class="s">Sala ${esc(p.d.sala||'–')} · Cama ${esc(p.d.cama||'–')}</div></div><span>›</span></div>`).join('')||'<div class="empty">Sin pacientes</div>';
+ $('#app').innerHTML=`<div class="bar"><button class="p" id="an">+ Nuevo ingreso</button><button id="as">+ Seguimiento</button><button class="k" id="ex"${D.length?'':' disabled'}>Exportar todo (PDF)</button></div>
+ <h2>Nuevo ingreso <span class="badge">${D.filter(p=>p.type==='ingreso').length}</span></h2>${L('ingreso')}
+ <h2>Seguimiento hospitalario <span class="badge">${D.filter(p=>p.type==='seg').length}</span></h2>${L('seg')}
+ <p class="empty">Los datos se guardan solo en este navegador.</p>`;
+ $('#an').onclick=()=>add('ingreso');$('#as').onclick=()=>add('seg');$('#ex').onclick=()=>pdf(D);
+ document.querySelectorAll('[data-o]').forEach(e=>e.onclick=()=>{cur=e.dataset.o;tab=0;view()});
+}
+function add(type){const p={id:'p'+Date.now(),type,d:{}};D.push(p);save();cur=p.id;tab=type==='ingreso'?0:4;view()}
+function view(){
+ const p=D.find(x=>x.id===cur);if(!p){cur=null;return inbox()}
+ $('#hb').innerHTML='<button id="bk">‹ Bandeja</button>';$('#bk').onclick=()=>{cur=null;inbox()};
+ const s=SEC[tab];
+ const fs=s.f.map(f=>{const[k,l,t,w,o]=f;
+  if(t==='h')return`<div class="sec">${l}</div>`;
+  if(t==='f')return`<div class="w"><label>${l}</label><textarea data-k="frase">${esc(p.d.frase)}</textarea><button id="gf" style="margin-top:6px">Generar frase automática</button></div>`;
+  const wide=t==='t'||w?'w':'';
+  if(t==='s')return`<div><label>${l}</label><select data-k="${k}"><option></option>${o.map(x=>`<option${p.d[k]===x?' selected':''}>${x}</option>`).join('')}</select></div>`;
+  return`<div class="${wide}"><label>${l}</label>${t==='t'?`<textarea data-k="${k}">${esc(p.d[k])}</textarea>`:`<input data-k="${k}" value="${esc(p.d[k])}">`}</div>`}).join('');
+ $('#app').innerHTML=`<div class="n" style="font-size:17px;font-weight:700">${esc(p.d.nombre||'Nuevo paciente')} <span class="badge">${p.type==='ingreso'?'Nuevo ingreso':'Seguimiento'}</span></div>
+ <div class="tabs">${SEC.map((x,i)=>`<button data-t="${i}" class="${i===tab?'on':''}">${x.t}</button>`).join('')}</div><div class="g">${fs}</div>
+ <div class="bar" style="margin-top:18px"><button id="sw">Pasar a ${p.type==='ingreso'?'seguimiento':'nuevo ingreso'}</button><button class="k" id="ep">PDF de este paciente</button><button id="dl">Eliminar</button></div>`;
+ document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tab=+b.dataset.t;view()});
+ document.querySelectorAll('[data-k]').forEach(e=>{const h=()=>{p.d[e.dataset.k]=e.value;save()};e.oninput=h;e.onchange=h});
+ const g=$('#gf');if(g)g.onclick=()=>{p.d.frase=frase(p.d);save();view()};
+ $('#sw').onclick=()=>{p.type=p.type==='ingreso'?'seg':'ingreso';save();view()};
+ $('#ep').onclick=()=>pdf([p]);
+ $('#dl').onclick=()=>{if(confirm('¿Eliminar este paciente?')){D=D.filter(x=>x!==p);save();cur=null;inbox()}};
+}
+async function pdf(list){
+ if(!window.jspdf){alert('No se pudo cargar el generador de PDF.');return}
+ const doc=new window.jspdf.jsPDF({unit:'pt',format:'a4'}),W=515;
+ list.forEach((p,i)=>{
+  if(i)doc.addPage();let y=50;
+  const need=h=>{if(y+h>800){doc.addPage();y=50}};
+  doc.setFillColor(200,16,46);doc.rect(40,30,W,6,'F');
+  doc.setTextColor(0);doc.setFont('helvetica','bold');doc.setFontSize(16);
+  doc.text((p.d.nombre||'Sin nombre')+' · Sala '+(p.d.sala||'-')+' · Cama '+(p.d.cama||'-'),40,y+10);y+=20;
+  doc.setFontSize(10);doc.setFont('helvetica','normal');doc.text(p.type==='ingreso'?'NUEVO INGRESO':'SEGUIMIENTO HOSPITALARIO',40,y+4);y+=22;
+  const fr=p.d.frase||frase(p.d);doc.setFont('helvetica','italic');doc.splitTextToSize(fr,W).forEach(l=>{need(14);doc.text(l,40,y);y+=14});y+=6;
+  SEC.forEach(s=>{
+   const fl=s.f.filter(f=>f[2]!=='h'&&f[2]!=='f'&&p.d[f[0]]);if(!fl.length)return;
+   need(40);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(200,16,46);doc.text(s.t.toUpperCase(),40,y);y+=15;doc.setTextColor(0);
+   fl.forEach(f=>{
+    const ls=doc.splitTextToSize(f[1]+': '+p.d[f[0]],W);doc.setFontSize(10);
+    ls.forEach((l,j)=>{need(13);doc.setFont('helvetica',j?'normal':'normal');doc.text(l,40,y);y+=13});y+=3});
+   y+=6});
+ });
+ try{if(window.claude&&claude.use){const dl=await claude.use('downloads');if(dl){await dl.save({filename:'pase-clinico.pdf',data:doc.output('blob')});return}}}catch(e){}
+ doc.save('pase-clinico.pdf');
+}
+inbox();
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script></body></html>
